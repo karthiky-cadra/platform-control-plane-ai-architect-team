@@ -41,3 +41,14 @@ python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+## How to read this submission (approach-only)
+
+This problem has no code track. The deliverables are documents:
+
+1. `APPROACH.md`: sections A–E and team ownership.
+2. `ARTEFACT.md`: the architecture artefact (components, tenancy, spend, flows, policy matrix).
+3. `docs/control-plane.svg` and `docs/control-plane.png`: the diagram, editable plus raster.
+4. `docs/adr/001-central-tool-proxy.md`: the design trade-off.
+
+`src/` is left as the template on purpose. Mermaid blocks render on GitHub.
