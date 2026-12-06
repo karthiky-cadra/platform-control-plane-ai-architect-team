@@ -81,3 +81,96 @@ diagram is in [docs/control-plane.svg](docs/control-plane.svg), with a raster co
 | Actual spend at 95% | Ledger | Move non-critical agents down a model tier (manifest `fallback_tier`) |
 | Actual spend at 100% | Ledger | Hard-stop non-critical agents; critical agents need a Finance override, which is audited |
 | Runaway loop | Orchestrator | The same tool and arguments twice, or more than 6 steps, stops the run |
+
+## 5. Agent construct: step contracts
+
+```text
+Step 1  Gateway     in: {request, oidc_token}          out: TenantContext{workspace_id, agent_id,
+                                                              user_id, scopes, budget_id, exp}
+Step 2  Router      in: {text, manifest}               out: {class: qa|tool|high_risk|ood,
+                                                              confidence: 0..1}
+Step 3a Retrieval   in: {query, TenantContext}         out: [{passage_id, doc_id, score, text}]
+Step 3b Planner     in: {goal, tools[manifest]}        out: {tool_id, args(JSON, schema-valid)}
+Step 4  PDP         in: {principal, action, resource,  out: allow | deny(reason) |
+                         risk_tier(registry)}               require_approval(policy_id)
+Step 5  Approval    in: {tool_id, args_hash, preview,  out: ApprovalToken{approval_id,
+                         requester, rationale}              args_hash, approver_ids, exp} | deny
+Step 6  Executor    in: {tool_id, args, scoped_creds,  out: {status, result | error}
+                         ApprovalToken?}
+Step 7  Synthesis   in: {passages | results}           out: {answer, citations[passage_id]} |
+                                                            Abstain{searched, reason, owner}
+```
+
+The Tool Proxy recomputes `args_hash` at execution time and refuses to run if it differs
+from the approved hash. This means an approved "delete job #881" cannot be swapped for
+"delete job #882".
+
+## 6. Request-class flows
+
+### 6.1 High-risk action: "Delete customer export job #881"
+
+```mermaid
+sequenceDiagram
+  actor U as User (workspace 42)
+  participant G as Agent Gateway
+  participant R as Router
+  participant O as Orchestrator
+  participant P as Policy Engine
+  participant T as Tool Proxy
+  participant A as Approval Service
+  actor W as Workspace admin
+  participant L as Audit Log
+  U->>G: request + SSO token
+  G->>R: Tenant Context(ws=42)
+  R->>O: class=high_risk (0.93)
+  O->>P: PEP-2 delete_export_job(job=881)
+  P-->>O: require_approval (tier=irreversible, policy=two-person-delete)
+  O->>A: frozen action + args_hash + dry-run preview
+  A->>L: approval_requested
+  O-->>U: "Pending approval #A-311"
+  A->>W: approval inbox (preview: job 881, 3 files, created 2026-11-02)
+  W-->>A: approve
+  A->>L: approval_granted (approver, args_hash)
+  A->>O: resume with ApprovalToken
+  O->>T: execute(job=881, token)
+  T->>T: verify token + recompute args_hash
+  T->>L: tool_executed
+  O-->>U: "Deleted export job #881 (approval #A-311)"
+```
+
+The deny and expiry branches are the same up to the inbox. The Approval Service then
+records `approval_denied` or `approval_expired`, and the user is told why. No tool call is
+made.
+
+### 6.2 Grounded Q&A with the evidence gate
+
+```mermaid
+flowchart LR
+  Q[question] --> RT[Retrieval: ws partition, top-k]
+  RT --> EG{>= 2 passages above threshold?}
+  EG -- no --> AB[Abstain: searched X, owner Y]
+  EG -- yes --> SY[Synthesis with passage ids]
+  SY --> CV{every citation in retrieved set?}
+  CV -- no, first time --> SY
+  CV -- no, second time --> AB
+  CV -- yes --> ANS[Answer + citations]
+```
+
+### 6.3 Tool-using agent with bounded retries
+
+```mermaid
+flowchart LR
+  PL[Planner proposes tool + args] --> PC{PEP-2}
+  PC -- deny --> EX[Explain denial]
+  PC -- allow --> RUN[Tool Proxy executes]
+  RUN -- ok --> NX{goal met or 6 steps?}
+  NX -- no --> PL
+  NX -- yes --> OUT[Answer with what was done]
+  RUN -- timeout/5xx, idempotent, under 3 tries --> RUN
+  RUN -- non-idempotent failure or retries exhausted --> FAIL[Explicit failure: tool, error, state left]
+```
+
+### 6.4 Out-of-domain / insufficient evidence
+
+If the Router returns `ood`, or the evidence gate fails, the result is a structured
+`Abstain{searched, reason, owner}`. A model is never called to "try anyway".

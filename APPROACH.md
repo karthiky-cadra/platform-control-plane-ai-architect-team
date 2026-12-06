@@ -141,3 +141,25 @@ description of what it is about to do. That way a prompt-injected plan cannot do
 - a spend dashboard per workspace;
 - audit search and export for compliance;
 - policy authoring through reviewed pull requests to the policy repository.
+
+## Section C: Agent construct
+
+Every agent runs the same seven steps. A team configures them through its manifest; it does
+not reimplement them. The step contracts are in `ARTEFACT.md` §5, and the per-class sequence
+diagrams are in §6.
+
+| # | Step | Input → output | Ambiguity / failure path |
+|---|---|---|---|
+| 1 | **Ingress and context** (Gateway, PEP-1) | request + SSO token → Tenant Context | Bad token or unknown agent → 401/403. A prompt-injection or PII hit on input → refuse with a reason code |
+| 2 | **Router** | text + manifest → `{class, confidence}` | Confidence below 0.6 → one clarifying question; still ambiguous → abstain. A class the manifest does not allow → refuse |
+| 3a | **Retrieval** (Q&A) | query + context → top-k passages with ids and scores | **Evidence gate:** fewer than 2 passages above the score threshold → abstain path (step 7) |
+| 3b | **Tool planning** (tool agent) | goal + registry slice → proposed `{tool_id, args}` | Unknown tool or a schema-invalid argument → re-plan once, then fail explicitly |
+| 4 | **Policy check per action** (PEP-2) | proposed action + context → allow / deny / require_approval | Deny → explain the denial to the user. The risk tier comes from the registry |
+| 5 | **Approval gate** (irreversible only) | frozen action (tool, args hash, dry-run preview) → signed approval token, or deny/expire | The user is told "pending approval #id". A 4-hour TTL expiry counts as a deny. **There is no path to execution without a token** |
+| 6 | **Executor** (Tool Proxy) | action + scoped credentials (+ token) → result | Idempotent tools: up to 3 retries with exponential backoff, on timeouts and 5xx only. Non-idempotent tools: no retry, and the failure is shown verbatim. Circuit breaker per tool. Step ceiling 6 |
+| 7 | **Synthesis and output check** (PEP-3) | passages / tool results → answer with citations, or an abstain | **Citation validator:** every cited id must be in the retrieved set. A failure regenerates once and then abstains. Output PII and cross-tenant-id scan |
+
+**Abstain is a first-class outcome, not an error.** The response says what was searched
+(which workspace knowledge base, and the query), that the evidence was insufficient, and who
+owns the topic (from the KB's ownership metadata). Each abstain is logged with its reason
+code, so we can tell a coverage gap in the knowledge base apart from a retrieval failure.
