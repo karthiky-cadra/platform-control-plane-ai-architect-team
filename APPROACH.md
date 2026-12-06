@@ -196,3 +196,44 @@ incident Compliance is worried about.
 
 For teams that need to experiment, read-tier tools get a self-service registration fast
 lane.
+
+**Rejected alternatives:**
+
+- A shared SDK: it can be bypassed.
+- Mesh-only authorisation: it cannot see the args hash or the approval state.
+
+## Design Artefacts
+
+- [Control-plane diagram, editable SVG](docs/control-plane.svg): components, flows, the
+  enforcement points and the numbered high-risk path through the approval gate.
+- [Control-plane diagram, PNG export](docs/control-plane.png): a raster copy of the same
+  diagram.
+- [Architecture artefact](ARTEFACT.md): the component catalogue, a text context diagram,
+  the tenancy model, spend controls, step contracts, Mermaid sequence diagrams for the four
+  request classes, the policy and approval matrix, and the audit record schema.
+- [ADR-001: central Tool Proxy](docs/adr/001-central-tool-proxy.md): the Section E trade-off.
+
+## AI Tool Usage
+
+We used OpenCode as a design partner, never as the author:
+
+- **Vector database.** Its first architecture added "a vector DB for all agent knowledge".
+  We rejected it for the reasons in B: a second copy of customer data and a cross-tenant
+  blast radius.
+- **Retrying the delete.** It proposed retrying failed deletes with backoff. We added the
+  idempotent-only retry rule, because a retried delete after a timeout can delete twice.
+- **Where the risk tier comes from.** Its approval gate keyed on the model's own
+  `risk_level` field. We moved the tier into the registry after one of us showed it a
+  prompt-injection case that downgraded "delete" to "read".
+- **Budget alerts.** It suggested monthly budget alerts. Finance's real need is to see an
+  overage *before* the invoice, so we replaced them with reservations and a burn-rate
+  forecast.
+
+## Trade-offs & Limitations
+
+- The thresholds (evidence score, 0.6 router confidence, 4 h approval TTL, 6 steps) are
+  starting values. They would be tuned on the first month's evaluation and approval data.
+- Multi-region data residency is not designed in v1. Workspace partitions make it
+  possible later, but the Audit Log's per-region chains would need their own design.
+- Every Meridian-specific assumption (OIDC claims for workspace, existing per-workspace KB
+  index) needs confirming with the identity and search teams before build.
