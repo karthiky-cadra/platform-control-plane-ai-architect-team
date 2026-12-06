@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="960" viewBox="0 0 1400 960">
+<title>Meridian Agent Control Plane - components and the high-risk action path with approval gate</title>
+<defs>
+<marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#44507a"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+<style>
+text { font-family: Helvetica, Arial, sans-serif; }
+.h { font-size: 15px; font-weight: bold; text-anchor: middle; fill: #1d2440; }
+.b { font-size: 12.5px; text-anchor: middle; fill: #333; }
+.l { font-size: 11.5px; text-anchor: middle; fill: #44507a; }
+.lr { font-size: 11.5px; text-anchor: middle; fill: #c0392b; font-weight: bold; }
+.lg { font-size: 13px; fill: #222; }
+.a { fill: none; stroke: #44507a; stroke-width: 1.8; }
+.ar { fill: none; stroke: #c0392b; stroke-width: 2.6; }
+.ad { fill: none; stroke: #2f7a46; stroke-width: 1.6; stroke-dasharray: 6 4; }
+</style>
+</defs>
+<rect width="1400" height="960" fill="#ffffff"/>
+<text x="40" y="52" style="font-size:24px;font-weight:bold;fill:#1d2440">Meridian Agent Control Plane</text>
+<text x="40" y="78" style="font-size:14px;fill:#555">Components, control/data flows, policy enforcement points, and the high-risk action path through the approval gate</text>
+<g><title>Caller</title>
+<rect x="40" y="100" width="220" height="90" rx="10" fill="#fafafa" stroke="#888" stroke-width="1.5"/>
+<text x="150.0" y="124" class="h">Caller</text>
+<text x="150.0" y="146" class="b">user + product-team agent</text>
+<text x="150.0" y="164" class="b">company SSO (OIDC)</text>
+</g>
+<g><title>Agent Gateway</title>
+<rect x="320" y="100" width="240" height="90" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="440.0" y="124" class="h">Agent Gateway</text>
+<text x="440.0" y="146" class="b">OIDC authN + PEP-1 input guard</text>
+<text x="440.0" y="164" class="b">mints signed Tenant Context</text>
+</g>
+<g><title>Router</title>
+<rect x="620" y="100" width="220" height="90" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="730.0" y="124" class="h">Router</text>
+<text x="730.0" y="146" class="b">request class + confidence:</text>
+<text x="730.0" y="164" class="b">Q&amp;A / tool / high-risk / abstain</text>
+</g>
+<g><title>Policy Engine (PDP)</title>
+<rect x="900" y="100" width="240" height="90" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="1020.0" y="124" class="h">Policy Engine (PDP)</text>
+<text x="1020.0" y="146" class="b">policy-as-code, versioned</text>
+<text x="1020.0" y="164" class="b">PEP-1 input, PEP-2 action, PEP-3 output</text>
+</g>
+<g><title>Agent Registry</title>
+<rect x="1180" y="100" width="180" height="90" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="1270.0" y="124" class="h">Agent Registry</text>
+<text x="1270.0" y="146" class="b">manifests: tools, model</text>
+<text x="1270.0" y="164" class="b">tier, ceilings, budget</text>
+</g>
+<g><title>Operator surfaces</title>
+<rect x="40" y="260" width="220" height="140" rx="10" fill="#fafafa" stroke="#888" stroke-width="1.5"/>
+<text x="150.0" y="284" class="h">Operator surfaces</text>
+<text x="150.0" y="306" class="b">approval inbox</text>
+<text x="150.0" y="324" class="b">registry admin</text>
+<text x="150.0" y="342" class="b">spend dashboard</text>
+<text x="150.0" y="360" class="b">audit search + export</text>
+<text x="150.0" y="378" class="b">policy PRs</text>
+</g>
+<g><title>Orchestrator / Executor</title>
+<rect x="320" y="260" width="240" height="100" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="440.0" y="284" class="h">Orchestrator / Executor</text>
+<text x="440.0" y="306" class="b">plan-act loop, max 6 steps</text>
+<text x="440.0" y="324" class="b">token + step ceilings</text>
+<text x="440.0" y="342" class="b">resumes after approval</text>
+</g>
+<g><title>Retrieval Service</title>
+<rect x="620" y="260" width="220" height="100" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="730.0" y="284" class="h">Retrieval Service</text>
+<text x="730.0" y="306" class="b">per-workspace index partition</text>
+<text x="730.0" y="324" class="b">tenant filter server-side</text>
+<text x="730.0" y="342" class="b">evidence gate -&gt; abstain</text>
+</g>
+<g><title>Model Gateway</title>
+<rect x="900" y="260" width="240" height="100" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="1020.0" y="284" class="h">Model Gateway</text>
+<text x="1020.0" y="306" class="b">OpenAI-compatible endpoint</text>
+<text x="1020.0" y="324" class="b">model allow-list per agent</text>
+<text x="1020.0" y="342" class="b">reserve + meter tokens</text>
+</g>
+<g><title>Spend Ledger</title>
+<rect x="1180" y="260" width="180" height="100" rx="10" fill="#eef7f0" stroke="#2f7a46" stroke-width="2"/>
+<text x="1270.0" y="284" class="h">Spend Ledger</text>
+<text x="1270.0" y="306" class="b">per-workspace caps</text>
+<text x="1270.0" y="324" class="b">reserve -&gt; settle</text>
+<text x="1270.0" y="342" class="b">burn-rate forecast alerts</text>
+</g>
+<g><title>Tool Registry + Tool Proxy</title>
+<rect x="320" y="450" width="240" height="110" rx="10" fill="#f4f6fb" stroke="#44507a" stroke-width="2"/>
+<text x="440.0" y="474" class="h">Tool Registry + Tool Proxy</text>
+<text x="440.0" y="496" class="b">risk tier from registry:</text>
+<text x="440.0" y="514" class="b">read / reversible / irreversible</text>
+<text x="440.0" y="532" class="b">workspace-scoped creds</text>
+<text x="440.0" y="550" class="b">idempotent-only retries</text>
+</g>
+<g><title>APPROVAL GATE</title>
+<rect x="620" y="450" width="220" height="110" rx="10" fill="#fdeeee" stroke="#c0392b" stroke-width="3.5"/>
+<text x="730.0" y="474" class="h">APPROVAL GATE</text>
+<text x="730.0" y="496" class="b">Approval Service</text>
+<text x="730.0" y="514" class="b">frozen action + args hash</text>
+<text x="730.0" y="532" class="b">dry-run preview, TTL = deny</text>
+<text x="730.0" y="550" class="b">signed approval token</text>
+</g>
+<g><title>Approver</title>
+<rect x="900" y="450" width="240" height="110" rx="10" fill="#fdeeee" stroke="#c0392b" stroke-width="3.5"/>
+<text x="1020.0" y="474" class="h">Approver</text>
+<text x="1020.0" y="496" class="b">workspace admin</text>
+<text x="1020.0" y="514" class="b">two-person rule for deletes</text>
+<text x="1020.0" y="532" class="b">approve / deny in inbox</text>
+</g>
+<g><title>LLM providers</title>
+<rect x="1180" y="450" width="180" height="110" rx="10" fill="#fafafa" stroke="#888" stroke-width="1.5"/>
+<text x="1270.0" y="474" class="h">LLM providers</text>
+<text x="1270.0" y="496" class="b">OpenAI-compatible</text>
+<text x="1270.0" y="514" class="b">fallback model</text>
+<text x="1270.0" y="532" class="b">within same tier</text>
+</g>
+<g><title>Tools</title>
+<rect x="320" y="640" width="240" height="80" rx="10" fill="#fafafa" stroke="#888" stroke-width="1.5"/>
+<text x="440.0" y="664" class="h">Tools</text>
+<text x="440.0" y="686" class="b">HTTP microservices</text>
+<text x="440.0" y="704" class="b">+ MCP servers</text>
+</g>
+<g><title>Audit Log (append-only, hash-chained, WORM)</title>
+<rect x="620" y="640" width="520" height="80" rx="10" fill="#eef7f0" stroke="#2f7a46" stroke-width="2"/>
+<text x="880.0" y="664" class="h">Audit Log (append-only, hash-chained, WORM)</text>
+<text x="880.0" y="686" class="b">prompts, tool calls, policy decisions, approvals - one chain per workspace, trace id</text>
+</g>
+<polyline points="260,145 318,145" class="ar" marker-end="url(#mr)"/>
+<text x="289" y="135" class="lr">1 request</text>
+<polyline points="560,145 618,145" class="a" marker-end="url(#m)"/>
+<text x="589" y="135" class="l">context</text>
+<polyline points="840,145 898,145" class="a" marker-end="url(#m)"/>
+<text x="869" y="135" class="l">PEP-1</text>
+<polyline points="1140,145 1178,145" class="a" marker-end="url(#m)"/>
+<polyline points="680,190 680,238 500,238 500,258" class="ar" marker-end="url(#mr)"/>
+<text x="590" y="233" class="lr">2 class = high-risk</text>
+<polyline points="560,310 618,310" class="a" marker-end="url(#m)"/>
+<text x="589" y="300" class="l">retrieve</text>
+<polyline points="540,360 540,400 1000,400 1000,362" class="a" marker-end="url(#m)"/>
+<text x="770" y="392" class="l">complete (prompt + context)</text>
+<polyline points="1140,310 1178,310" class="a" marker-end="url(#m)"/>
+<text x="1159" y="300" class="l">meter</text>
+<polyline points="1080,362 1080,420 1270,420 1270,448" class="a" marker-end="url(#m)"/>
+<polyline points="400,258 400,212 1020,212 1020,192" class="ar" marker-end="url(#mr)"/>
+<text x="860" y="205" class="lr">3 PEP-2: irreversible -&gt; require approval</text>
+<polyline points="440,360 440,448" class="ar" marker-end="url(#mr)"/>
+<text x="470" y="410" class="lr">tool call</text>
+<polyline points="560,485 618,485" class="ar" marker-end="url(#mr)"/>
+<text x="589" y="477" class="lr">4 request</text>
+<polyline points="840,485 898,485" class="ar" marker-end="url(#mr)"/>
+<text x="869" y="477" class="lr">5 decide</text>
+<polyline points="898,530 842,530" class="ar" marker-end="url(#mr)"/>
+<text x="870" y="580" class="lr">signed token</text>
+<polyline points="618,530 562,530" class="ar" marker-end="url(#mr)"/>
+<text x="590" y="580" class="lr">6 execute</text>
+<polyline points="440,560 440,638" class="ar" marker-end="url(#mr)"/>
+<text x="488" y="605" class="lr">7 scoped call</text>
+<polyline points="540,560 640,638" class="ad" marker-end="url(#m)"/>
+<polyline points="730,560 730,638" class="ad" marker-end="url(#m)"/>
+<text x="780" y="605" class="l">audit events</text>
+<rect x="40" y="760" width="1320" height="150" rx="10" fill="#fff" stroke="#bbb"/>
+<text x="60" y="795" class="lg">High-risk action path (red): 1 request -&gt; 2 Router classifies high-risk -&gt; 3 PEP-2 sees tier 'irreversible' (from the registry)</text>
+<text x="60" y="821" class="lg">-&gt; 4 Approval Service freezes the action (args hash + dry-run preview) -&gt; 5 approver decides in the inbox -&gt; 6 executor runs only</text>
+<text x="60" y="847" class="lg">with a signed token whose args hash matches -&gt; 7 Tool Proxy calls the tool with workspace-scoped credentials. Deny or TTL expiry = no call.</text>
+<text x="60" y="873" class="lg">Every step writes to the Audit Log. Tenant Context is set once at the Gateway and verified by every service; the model never chooses the tenant.</text>
+</svg>
