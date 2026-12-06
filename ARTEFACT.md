@@ -174,3 +174,38 @@ flowchart LR
 
 If the Router returns `ood`, or the evidence gate fails, the result is a structured
 `Abstain{searched, reason, owner}`. A model is never called to "try anyway".
+
+## 7. Policy and approval matrix
+
+| Tool risk tier (from registry) | Examples | PEP-2 decision | Approval | Retries | Audit detail |
+|---|---|---|---|---|---|
+| read | search KB, get job status | allow if the tool is in the manifest | none | up to 3 (idempotent) | call + args hash + result size |
+| reversible write | pause sync, re-run job | allow if in the manifest and the user has the scope | none; undo link shown to the user | only if the tool declares idempotency keys | full args (PII redacted) + result |
+| irreversible | delete export job, purge data, revoke access | **require_approval** | 1 workspace admin; **2 for delete/purge**; 4 h TTL | never | frozen action, preview, approver ids, token id, result |
+| unregistered | anything not in the registry | **deny** | n/a | n/a | denial + proposed tool name |
+
+## 8. Audit record (one event, every component)
+
+```json
+{
+  "event_id": "evt_01J…",
+  "trace_id": "tr_8f2…",
+  "workspace_id": "ws_42",
+  "agent_id": "billing-helper",
+  "actor": {"user_id": "u_913", "via": "oidc"},
+  "type": "tool_executed",
+  "tool_id": "exports.delete_job@v3",
+  "args_hash": "sha256:4b1…",
+  "approval_id": "A-311",
+  "policy": {"id": "two-person-delete", "version": "2026-11-28", "decision": "require_approval"},
+  "prompt_ref": "s3://audit-ws42/prompts/tr_8f2.json.enc",
+  "usage": {"prompt_tokens": 1820, "completion_tokens": 214, "cost_usd": 0.0061},
+  "prev_hash": "sha256:9ac…",
+  "hash": "sha256:e07…",
+  "ts": "2026-12-01T09:14:03Z"
+}
+```
+
+Prompt and response bodies are stored encrypted per workspace and referenced by
+`prompt_ref`, so the chain itself holds no customer content and can be exported to
+Compliance in full.
