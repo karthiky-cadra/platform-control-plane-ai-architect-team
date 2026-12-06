@@ -76,3 +76,68 @@ before signing off.
 - Replacing SSO.
 - Rewriting the existing tool microservices or MCP servers. They are registered, not rebuilt.
 - Any UI beyond the operator surfaces named in Section B.
+
+## Section B: Architecture
+
+The full component catalogue, the flows and the data contracts are in [`ARTEFACT.md`](ARTEFACT.md).
+The diagram is in [`docs/control-plane.svg`](docs/control-plane.svg), with a raster copy at
+[`docs/control-plane.png`](docs/control-plane.png).
+
+**Components.** One request path, with policy enforced at fixed points:
+
+1. **Agent Gateway.** Validates the company SSO (OIDC) token and resolves the agent from
+   the **Agent Registry**. It mints a signed, immutable **Tenant Context** (`workspace_id`,
+   `agent_id`, `user_id`, scopes, `budget_id`) that travels with every downstream call.
+2. **Router.** Classifies the request into one of the four classes and returns a confidence.
+3. **Orchestrator / Executor.** Runs the plan-act loop within the step and token ceilings
+   set in the agent's manifest.
+4. **Policy Engine (PDP).** Policy as code, evaluated at three enforcement points: PEP-1 on
+   input, PEP-2 on every proposed action, and PEP-3 on output.
+5. **Retrieval Service.** Sits in front of each workspace's existing knowledge-base index.
+6. **Tool Registry and Tool Proxy.** Every HTTP microservice and MCP server is registered
+   with a JSON schema, an owner and a **risk tier** (read, reversible write, irreversible).
+   Every tool call goes through the proxy.
+7. **Approval Service.** The approval gate for irreversible actions.
+8. **Model Gateway.** OpenAI-compatible, so teams change a base URL, not their code. It
+   holds the model allow-list per agent and meters tokens.
+9. **Spend Ledger.** Holds per-workspace budgets, reservations and burn-rate forecasts.
+10. **Audit Log.** Append-only, hash-chained, on WORM object storage.
+
+**Where policy and guardrails sit.** Policy lives in the PDP and nowhere else. PEP-1 runs
+in the Gateway, PEP-2 in the Orchestrator before any tool call, and PEP-3 before the
+response leaves. A tool's risk tier comes from the **registry**, never from the model's own
+description of what it is about to do. That way a prompt-injected plan cannot downgrade
+"delete" to "read".
+
+**How tenancy is enforced.** The model never gets to choose the tenant:
+
+- The workspace is fixed once, at the Gateway, from the token and the agent registration.
+  It is carried as a signed context that services verify. It is never a field the model can
+  write.
+- The Retrieval Service adds the `workspace_id` filter on the server side, and the index is
+  partitioned per workspace.
+- The Tool Proxy exchanges the context for **short-lived, workspace-scoped credentials**,
+  so even a wrong tool call cannot reach another tenant's data.
+- Caches and conversation memory are keyed by `workspace_id`.
+- We **rejected** our AI partner's suggestion of a new shared vector database. It would
+  have been a second copy of customer data for compliance to govern, with a cross-tenant
+  blast radius. Embeddings stay in each workspace's existing knowledge-base store.
+
+**How spend is observed.**
+
+- Before a call, the Model Gateway **reserves** an estimate (prompt tokens plus the
+  `max_tokens` ceiling) against the workspace budget in the Spend Ledger. After the call it
+  **settles** the actual usage.
+- The ledger forecasts month-end spend from the trailing 7-day burn rate. It alerts Finance
+  and the owning team at 80% *projected* spend, moves the agent down a model tier at 95%
+  actual, and hard-stops non-critical agents at 100%.
+- Per-agent and per-workspace spend appears on the operator dashboard the same day, not
+  after the invoice arrives.
+
+**Operator surfaces implied (named, not built):**
+
+- an approval inbox (web, plus a chat notification);
+- registry admin (agents and tools);
+- a spend dashboard per workspace;
+- audit search and export for compliance;
+- policy authoring through reviewed pull requests to the policy repository.
